@@ -2,11 +2,14 @@ import torch
 import torch.nn as nn
 import numpy as np
 import pandas as pd
+import os
 import matplotlib.pyplot as plt
 
 # Check for CUDA availability
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"Using device: {device}")
+
+FILE_WEIGHT = "weight"
 
 class RNN(nn.Module):
     def __init__(self, input_size, hidden_size, output_size, batch_size=1) -> None:
@@ -16,9 +19,9 @@ class RNN(nn.Module):
         self.output_size = output_size
         self.batch_size = batch_size
         
-        self.i2h = nn.Linear(input_size, hidden_size, bias=True)
-        self.h2h = nn.Linear(hidden_size, hidden_size, bias=True)
-        self.h2o = nn.Linear(hidden_size, output_size, bias=True)
+        self.i2h = nn.Linear(input_size, hidden_size, bias=False)
+        self.h2h = nn.Linear(hidden_size, hidden_size, bias=False)
+        self.h2o = nn.Linear(hidden_size, output_size, bias=False)
         
     def forward(self, x, hidden_state) -> tuple[torch.Tensor, torch.Tensor]:
         x = self.i2h(x)
@@ -52,14 +55,14 @@ def printMetrics(y_true, y_pred, label):
     print(f"  R² (Coeficiente de Determinación):  {r2:.4f}")
 
 input_size = 1
-hidden_size = 5
+hidden_size = 1
 output_size = 1
 batch_size = 1
 
 # Load model
 model = RNN(input_size, hidden_size, output_size, batch_size)
 # Make sure to load the model to the correct device
-modelState = torch.load("rnn_model.pth", map_location=device)
+modelState = torch.load("rnn_model_1.pth", map_location=device)
 model.load_state_dict(modelState)
 model.to(device) # Move model to the selected device
 model.eval() # Set the model to evaluation mode
@@ -79,7 +82,7 @@ for name, param in model.named_parameters():
 print("Creando archivos de pesos")
 for name, param in model.named_parameters():
     if param.requires_grad:
-        filename = f"{name.replace('.', '_')}.txt"
+        filename = os.path.join(FILE_WEIGHT,f"{name.replace('.', '_')}.txt")
         weights = param.data.cpu().numpy()
         np.savetxt(filename, weights, fmt='%.18f')
         print(f"  -> Guardando {name} (Shape: {weights.shape}) en {filename}")
